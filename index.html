@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>睡眠・生活リズム管理アプリ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f8;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .card {
+      background: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    input, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      font-size: 16px;
+    }
+    button {
+      background: #4a90e2;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      margin-top: 15px;
+    }
+    .result {
+      font-size: 18px;
+      margin-top: 10px;
+    }
+    .good { color: green; }
+    .normal { color: orange; }
+    .bad { color: red; }
+    .history {
+      font-size: 14px;
+      border-bottom: 1px solid #ddd;
+      padding: 5px 0;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🌙 睡眠・生活リズム管理</h1>
+
+<div class="card">
+  <label>🛌 就寝時間</label>
+  <input type="time" id="sleepTime">
+
+  <label>⏰ 起床時間</label>
+  <input type="time" id="wakeTime">
+
+  <button onclick="recordSleep()">記録する</button>
+
+  <div id="result" class="result"></div>
+</div>
+
+<div class="card">
+  <h3>📊 記録履歴</h3>
+  <div id="history"></div>
+</div>
+
+<script>
+  function recordSleep() {
+    const sleep = document.getElementById("sleepTime").value;
+    const wake = document.getElementById("wakeTime").value;
+
+    if (!sleep || !wake) {
+      alert("就寝時間と起床時間を入力してください");
+      return;
+    }
+
+    const sleepMinutes = toMinutes(sleep);
+    let wakeMinutes = toMinutes(wake);
+
+    // 日付をまたぐ場合
+    if (wakeMinutes <= sleepMinutes) {
+      wakeMinutes += 24 * 60;
+    }
+
+    const duration = wakeMinutes - sleepMinutes;
+    const hours = Math.floor(duration / 60);
+    const minutes = duration % 60;
+
+    let evaluation = "";
+    let className = "";
+
+    if (duration >= 420 && duration <= 540) {
+      evaluation = "生活リズムは良好です 👍";
+      className = "good";
+    } else if (duration >= 360) {
+      evaluation = "少し短めです 😐";
+      className = "normal";
+    } else {
+      evaluation = "睡眠不足です ⚠️";
+      className = "bad";
+    }
+
+    document.getElementById("result").innerHTML =
+      `<span class="${className}">
+        睡眠時間：${hours}時間${minutes}分<br>${evaluation}
+      </span>`;
+
+    const record = {
+      date: new Date().toLocaleDateString(),
+      sleep,
+      wake,
+      duration: `${hours}時間${minutes}分`
+    };
+
+    const data = JSON.parse(localStorage.getItem("sleepData") || "[]");
+    data.unshift(record);
+    localStorage.setItem("sleepData", JSON.stringify(data));
+
+    drawHistory();
+  }
+
+  function toMinutes(time) {
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function drawHistory() {
+    const history = document.getElementById("history");
+    history.innerHTML = "";
+    const data = JSON.parse(localStorage.getItem("sleepData") || "[]");
+
+    data.forEach(d => {
+      const div = document.createElement("div");
+      div.className = "history";
+      div.textContent =
+        `${d.date}｜${d.sleep} → ${d.wake}（${d.duration}）`;
+      history.appendChild(div);
+    });
+  }
+
+  drawHistory();
+</script>
+
+</body>
+</html>
